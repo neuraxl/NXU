@@ -441,6 +441,7 @@
     {name:'power', label:'Capacité', type:'text'},
     {name:'function', label:'Fonction', type:'text'},
     {name:'status', label:'Statut', type:'select', options:['Opérationnel','En construction','Hors ligne']},
+    {name:'url', label:'Lien réel (page opérateur, optionnel)', type:'text'},
   ];
   const CABLE_FIELDS = [
     {name:'name', label:'Nom du câble', type:'text', required:true},
@@ -509,6 +510,9 @@
       const {data, missing} = readForm(formEl, SITE_FIELDS);
       if(missing || isNaN(parseFloat(data.lat)) || isNaN(parseFloat(data.lng))){
         toast('Nom, latitude et longitude valides requis.'); return;
+      }
+      if(data.url && !isValidUrl(data.url)){
+        toast('Le lien fourni doit être une URL http(s) valide.'); return;
       }
       await addRecord(ATLAS_SITE_KEY, data);
       toast('Site ajouté.');
