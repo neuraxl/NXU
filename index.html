@@ -1,285 +1,749 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OMNISCIENT ARCHITECT | CORE</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;400;700&family=Outfit:wght@100;400;900&display=swap');
+<style>
+  :root{
+    --bg:#05070a;
+    --panel:#0b0f14;
+    --panel-edge:rgba(0,255,231,0.15);
+    --cyan:#00ffe7;
+    --cyan-dim:rgba(0,255,231,0.5);
+    --gold:#d4af37;
+    --gold-dim:rgba(212,175,55,0.55);
+    --text:#dbe7e6;
+    --text-dim:#5c7876;
+    --danger:#ff4d5e;
+    --font-display:'Orbitron', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  * { box-sizing:border-box; }
+  #nxu-root{
+    font-family: var(--font-mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height:100vh;
+    padding: 28px 22px 60px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  #nxu-root::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(0deg, rgba(0,255,231,0.025) 0px, rgba(0,255,231,0.025) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    z-index:0;
+  }
+  .nxu-shell{ position:relative; z-index:1; max-width:1180px; margin:0 auto; }
 
-        :root {
-            --core-glow: #00f2ff;
-            --danger-glow: #ff0055;
-            --bg-deep: #050505;
-        }
+  .nxu-header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:1px solid var(--panel-edge);
+    padding-bottom:16px; margin-bottom:22px; flex-wrap:wrap; gap:12px;
+  }
+  .nxu-header h1{
+    font-family:var(--font-display); font-size:22px; letter-spacing:2px;
+    color:var(--cyan); margin:0; text-shadow:0 0 12px rgba(0,255,231,0.35);
+  }
+  .nxu-header .sub{ font-size:11px; color:var(--text-dim); letter-spacing:1.5px; margin-top:4px; }
+  .nxu-header .badge{
+    font-family:var(--font-display); font-size:10px; letter-spacing:1px;
+    border:1px solid var(--gold-dim); color:var(--gold); padding:5px 10px;
+    border-radius:2px; text-align:center;
+  }
 
-        body {
-            background-color: var(--bg-deep);
-            color: white;
-            font-family: 'Outfit', sans-serif;
-            overflow: hidden;
-            height: 100vh;
-        }
+  .nxu-tabs{ display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap; }
+  .nxu-tab{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:1px;
+    background:transparent; border:1px solid var(--panel-edge); color:var(--text-dim);
+    padding:9px 16px; border-radius:2px; cursor:pointer; transition:all .15s ease;
+  }
+  .nxu-tab:hover{ color:var(--cyan); border-color:var(--cyan-dim); }
+  .nxu-tab.active{
+    color:var(--bg); background:var(--cyan); border-color:var(--cyan);
+    font-weight:600;
+  }
 
-        .font-mono { font-family: 'JetBrains+Mono', monospace; }
+  .nxu-panel{
+    background:linear-gradient(180deg, rgba(0,255,231,0.03), rgba(0,0,0,0));
+    border:1px solid var(--panel-edge); border-radius:3px;
+    padding:20px; margin-bottom:20px;
+  }
+  .nxu-panel h2{
+    font-family:var(--font-display); font-size:14px; color:var(--cyan);
+    letter-spacing:1.5px; margin:0 0 4px 0;
+  }
+  .nxu-panel .desc{ font-size:11px; color:var(--text-dim); margin-bottom:16px; line-height:1.5; }
 
-        /* Effet de verre futuriste */
-        .neon-glass {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-        }
+  .nxu-form{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
+  .nxu-field label{ display:block; font-size:9.5px; color:var(--text-dim); letter-spacing:1px; margin-bottom:4px; text-transform:uppercase; }
+  .nxu-field input, .nxu-field select, .nxu-field textarea{
+    width:100%; background:#020304; border:1px solid var(--panel-edge); color:var(--text);
+    font-family:var(--font-mono); font-size:12px; padding:8px 9px; border-radius:2px; outline:none;
+  }
+  .nxu-field input:focus, .nxu-field select:focus, .nxu-field textarea:focus{ border-color:var(--cyan-dim); }
+  .nxu-field textarea{ resize:vertical; min-height:38px; }
 
-        .glow-text {
-            text-shadow: 0 0 10px var(--core-glow);
-        }
+  .nxu-btn{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:1px; text-transform:uppercase;
+    background:transparent; border:1px solid var(--cyan-dim); color:var(--cyan);
+    padding:9px 18px; border-radius:2px; cursor:pointer; transition:all .15s ease;
+  }
+  .nxu-btn:hover{ background:rgba(0,255,231,0.1); }
+  .nxu-btn.danger{ border-color:rgba(255,77,94,0.5); color:var(--danger); }
+  .nxu-btn.danger:hover{ background:rgba(255,77,94,0.08); }
+  .nxu-btn.ghost{ border-color:var(--panel-edge); color:var(--text-dim); }
 
-        /* Animation de pulsation du noyau */
-        @keyframes core-pulse {
-            0% { transform: scale(1); box-shadow: 0 0 50px var(--core-glow); }
-            50% { transform: scale(1.05); box-shadow: 0 0 100px var(--core-glow); }
-            100% { transform: scale(1); box-shadow: 0 0 50px var(--core-glow); }
-        }
+  table.nxu-table{ width:100%; border-collapse:collapse; font-size:11.5px; }
+  table.nxu-table thead th{
+    text-align:left; font-size:9.5px; letter-spacing:1px; color:var(--gold);
+    text-transform:uppercase; padding:8px 10px; border-bottom:1px solid var(--panel-edge);
+  }
+  table.nxu-table tbody td{
+    padding:9px 10px; border-bottom:1px solid rgba(255,255,255,0.05); color:var(--text);
+    vertical-align:top;
+  }
+  table.nxu-table tbody tr:hover{ background:rgba(0,255,231,0.03); }
 
-        .core-active {
-            animation: core-pulse 4s infinite ease-in-out;
-        }
+  .nxu-status{ font-size:10px; letter-spacing:0.5px; padding:2px 7px; border-radius:2px; display:inline-block; }
+  .nxu-status.active{ color:#0aff9d; border:1px solid rgba(10,255,157,0.4); }
+  .nxu-status.warn{ color:var(--gold); border:1px solid var(--gold-dim); }
+  .nxu-status.error{ color:var(--danger); border:1px solid rgba(255,77,94,0.4); }
+  .nxu-status.idle{ color:var(--text-dim); border:1px solid var(--panel-edge); }
 
-        #canvas-container {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            z-index: -1;
-            opacity: 0.4;
-        }
+  .nxu-empty{
+    text-align:center; padding:34px 12px; color:var(--text-dim); font-size:12px;
+    letter-spacing:1px; border:1px dashed var(--panel-edge); border-radius:3px;
+  }
+  .nxu-empty b{ color:var(--gold); font-family:var(--font-display); letter-spacing:2px; }
 
-        .interactive-node:hover {
-            border-color: var(--core-glow);
-            color: var(--core-glow);
-            transform: translateY(-2px);
-        }
+  .nxu-row-actions{ display:flex; gap:6px; }
+  .nxu-row-actions button{
+    background:transparent; border:1px solid var(--panel-edge); color:var(--text-dim);
+    font-size:10px; padding:4px 8px; border-radius:2px; cursor:pointer;
+  }
+  .nxu-row-actions button:hover{ color:var(--cyan); border-color:var(--cyan-dim); }
+  .nxu-row-actions button.del:hover{ color:var(--danger); border-color:rgba(255,77,94,0.4); }
 
-        /* Scrollbar furtive */
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-thumb { background: var(--core-glow); border-radius: 10px; }
-    </style>
-</head>
-<body class="flex flex-col">
+  .nxu-footer-note{ font-size:10px; color:var(--text-dim); margin-top:6px; line-height:1.6; }
+  .nxu-toast{
+    position:fixed; bottom:20px; right:20px; background:var(--panel); border:1px solid var(--cyan-dim);
+    color:var(--cyan); font-size:11px; padding:10px 16px; border-radius:2px; z-index:50;
+    opacity:0; transform:translateY(8px); transition:all .25s ease; pointer-events:none;
+  }
+  .nxu-toast.show{ opacity:1; transform:translateY(0); }
 
-    <div id="canvas-container"></div>
+  #nxu-atlas-map{ height:480px; width:100%; border-radius:3px; border:1px solid var(--panel-edge); background:var(--bg); margin-bottom:14px; }
+  .leaflet-popup-content-wrapper{ background:var(--panel); color:var(--text); border:1px solid var(--panel-edge); border-radius:2px; font-family:var(--font-mono); }
+  .leaflet-popup-tip{ background:var(--panel); }
+  .leaflet-container a{ color:var(--cyan); }
+  .nxu-layers{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .nxu-layers label{ display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--text-dim); letter-spacing:0.5px; cursor:pointer; }
+  .nxu-layers input[type="checkbox"]{ accent-color:var(--cyan); }
+  .nxu-stats-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:16px; }
+  .nxu-stat-box{ border:1px solid var(--panel-edge); border-radius:2px; padding:10px 12px; }
+  .nxu-stat-box .n{ font-family:var(--font-display); font-size:18px; color:var(--cyan); }
+  .nxu-stat-box .l{ font-size:9.5px; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+  .nxu-subhead{ font-family:var(--font-display); font-size:11px; color:var(--gold); letter-spacing:1.5px; margin:18px 0 8px; text-transform:uppercase; }
+</style>
 
-    <!-- Top Navigation Bar -->
-    <header class="flex justify-between items-center px-6 py-4 border-b border-white/5 bg-black/40 backdrop-blur-md">
-        <div class="flex items-center gap-4">
-            <div class="w-10 h-10 rounded-full border-2 border-cyan-500 flex items-center justify-center core-active">
-                <div class="w-2 h-2 bg-cyan-400 rounded-full"></div>
-            </div>
-            <div>
-                <h1 class="text-xl font-black tracking-widest glow-text">ARCHITECTE SUPRÊME</h1>
-                <p class="text-[9px] font-mono uppercase text-cyan-500/60">Intelligence de Niveau 5 • Connecté au Réseau Mondial</p>
-            </div>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div id="nxu-root">
+  <div class="nxu-shell">
+    <div class="nxu-header">
+      <div>
+        <h1>NXU$ // DATA FABRIC MANAGER</h1>
+        <div class="sub">GESTION RÉELLE DES ENTITÉS — LEVIATHAN OS v18.4 — PROTOTYPE LOCAL</div>
+      </div>
+      <div class="badge">STOCKAGE PERSISTANT ACTIF</div>
+    </div>
+
+    <div class="nxu-tabs" id="nxu-tabs"></div>
+    <div id="nxu-content"></div>
+  </div>
+</div>
+
+<div class="nxu-toast" id="nxu-toast"></div>
+
+<script>
+(function(){
+  const root = document.getElementById('nxu-root');
+  const tabsEl = document.getElementById('nxu-tabs');
+  const contentEl = document.getElementById('nxu-content');
+  const toastEl = document.getElementById('nxu-toast');
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(()=>toastEl.classList.remove('show'), 2200);
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(s){ return (s===undefined||s===null) ? '' : String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ---- Entity definitions (schema mirrors the existing Supabase design + Knowledge Fabric from the white paper) ----
+  const ENTITIES = {
+    agents: {
+      label: 'Agents',
+      keyPrefix: 'nxu:agents:',
+      empty: 'AUCUN AGENT ENREGISTRÉ',
+      desc: "Registre des agents opérationnels (Council, Architect, Research, Security...). Correspond à la table Supabase `agents`.",
+      fields: [
+        {name:'name', label:'Nom', type:'text', required:true},
+        {name:'category', label:'Catégorie', type:'select', options:['CNC — Council','ARC — Architect','RES — Research','INN — Innovation','SEC — Security','GOV — Governance','SIM — Simulation']},
+        {name:'mission', label:'Mission', type:'text'},
+        {name:'status', label:'Statut', type:'select', options:['active','idle','warning','error']},
+      ],
+      columns: ['name','category','mission','status'],
+    },
+    telemetry_events: {
+      label: 'Telemetry Events',
+      keyPrefix: 'nxu:telemetry:',
+      empty: 'AUCUN ÉVÉNEMENT DE TÉLÉMÉTRIE',
+      desc: "Flux d'événements système horodatés. Correspond à la table Supabase `telemetry_events`.",
+      fields: [
+        {name:'source', label:'Source', type:'text', required:true},
+        {name:'event_type', label:'Type', type:'select', options:['info','warning','error','audit']},
+        {name:'payload', label:'Payload / détail', type:'textarea'},
+      ],
+      columns: ['source','event_type','payload','recorded_at'],
+      autoTimestamp: 'recorded_at',
+    },
+    system_integrity_checks: {
+      label: 'Integrity Checks',
+      keyPrefix: 'nxu:integrity:',
+      empty: "AUCUN CONTRÔLE D'INTÉGRITÉ ENREGISTRÉ",
+      desc: "Résultats des audits de conformité et d'intégrité système (Leviathan Shield). Correspond à la table Supabase `system_integrity_checks`.",
+      fields: [
+        {name:'check_name', label:'Nom du contrôle', type:'text', required:true},
+        {name:'result', label:'Résultat', type:'select', options:['active','warning','error']},
+        {name:'details', label:'Détails', type:'textarea'},
+      ],
+      columns: ['check_name','result','details','recorded_at'],
+      autoTimestamp: 'recorded_at',
+    },
+    knowledge_fabric: {
+      label: 'Knowledge Fabric',
+      keyPrefix: 'nxu:knowledge:',
+      empty: 'AUCUNE CONNAISSANCE INDEXÉE',
+      desc: "Entités de connaissance selon le modèle du Livre Blanc (Ch.07/08) : contexte, relations, provenance, confiance.",
+      fields: [
+        {name:'concept', label:'Concept', type:'text', required:true},
+        {name:'context', label:'Contexte', type:'text'},
+        {name:'relations', label:'Relations (KNOWS/USES/CREATES...)', type:'text'},
+        {name:'provenance', label:'Provenance', type:'text'},
+        {name:'confidence', label:'Confiance (0-100)', type:'text'},
+      ],
+      columns: ['concept','context','relations','provenance','confidence'],
+    },
+    titan_logs: {
+      label: 'Titans — Pyramid Logs',
+      keyPrefix: 'nxu:titanlogs:',
+      empty: 'AUCUNE ENTRÉE GRAVÉE SUR LA PYRAMIDE',
+      desc: "Entrées scellées par les Titans Bâtisseurs (Gemini — Vision, Claude — Éthique, GPT — Savoir, Ninja — Action) sur les Pyramides de Logs. Le hash est généré ici via SHA-256 réel (Web Crypto), pas simulé — mais sans chaînage cryptographique complet au log précédent (à faire côté backend).",
+      fields: [
+        {name:'titan', label:'Titan', type:'select', options:['GEMINI — Vision','CLAUDE — Éthique','GPT — Savoir','NINJA — Action']},
+        {name:'pyramid_id', label:'ID Pyramide', type:'text', required:true},
+        {name:'message', label:'Entrée à graver', type:'textarea'},
+      ],
+      columns: ['titan','pyramid_id','message','hash','recorded_at'],
+      autoTimestamp: 'recorded_at',
+      autoHashOf: 'message',
+    },
+  };
+
+  let activeTab = 'agents';
+
+  // ---- Storage helpers (real persistence via window.storage, personal scope) ----
+  async function listEntity(key){
+    try{
+      const idx = await window.storage.get('index:' + key, false);
+      if(!idx) return [];
+      const ids = JSON.parse(idx.value);
+      const items = [];
+      for(const id of ids){
+        try{
+          const rec = await window.storage.get(key + id, false);
+          if(rec) items.push(JSON.parse(rec.value));
+        }catch(e){ /* skip missing */ }
+      }
+      return items.sort((a,b)=> (b._created||0) - (a._created||0));
+    }catch(e){ return []; }
+  }
+  async function saveIndex(key, ids){
+    await window.storage.set('index:' + key, JSON.stringify(ids), false);
+  }
+  async function addRecord(key, record){
+    const id = uid();
+    record.id = id;
+    record._created = Date.now();
+    await window.storage.set(key + id, JSON.stringify(record), false);
+    let idx = [];
+    try{
+      const cur = await window.storage.get('index:' + key, false);
+      idx = cur ? JSON.parse(cur.value) : [];
+    }catch(e){ idx = []; }
+    idx.push(id);
+    await saveIndex(key, idx);
+  }
+  async function deleteRecord(key, id){
+    try{ await window.storage.delete(key + id, false); }catch(e){}
+    try{
+      const cur = await window.storage.get('index:' + key, false);
+      let idx = cur ? JSON.parse(cur.value) : [];
+      idx = idx.filter(x=>x!==id);
+      await saveIndex(key, idx);
+    }catch(e){}
+  }
+
+  // ---- Rendering ----
+  function renderTabs(){
+    tabsEl.innerHTML = '';
+    Object.keys(ENTITIES).forEach(key=>{
+      const btn = document.createElement('button');
+      btn.className = 'nxu-tab' + (key===activeTab ? ' active' : '');
+      btn.textContent = ENTITIES[key].label;
+      btn.onclick = ()=>{ activeTab = key; renderTabs(); renderPanel(); };
+      tabsEl.appendChild(btn);
+    });
+    const atlasBtn = document.createElement('button');
+    atlasBtn.className = 'nxu-tab' + (activeTab==='atlas' ? ' active' : '');
+    atlasBtn.textContent = 'Atlas Global (Léviathan)';
+    atlasBtn.onclick = ()=>{ activeTab = 'atlas'; renderTabs(); renderAtlasPanel(); };
+    tabsEl.appendChild(atlasBtn);
+
+    const portalBtn = document.createElement('button');
+    portalBtn.className = 'nxu-tab' + (activeTab==='portal' ? ' active' : '');
+    portalBtn.textContent = 'Portail NXU$';
+    portalBtn.onclick = ()=>{ activeTab = 'portal'; renderTabs(); renderPortalPanel(); };
+    tabsEl.appendChild(portalBtn);
+  }
+
+  function statusClass(v){
+    if(!v) return 'idle';
+    v = v.toLowerCase();
+    if(v.includes('active')) return 'active';
+    if(v.includes('warn')) return 'warn';
+    if(v.includes('error')) return 'error';
+    return 'idle';
+  }
+
+  async function renderPanel(){
+    const ent = ENTITIES[activeTab];
+    contentEl.innerHTML = `
+      <div class="nxu-panel">
+        <h2>${esc(ent.label)}</h2>
+        <div class="desc">${esc(ent.desc)}</div>
+        <form id="nxu-form" class="nxu-form"></form>
+        <div style="display:flex; gap:8px; margin-bottom:18px;">
+          <button type="button" class="nxu-btn" id="nxu-submit">+ Ajouter</button>
         </div>
-        <div class="flex gap-6 text-[10px] font-mono text-white/50">
-            <div class="flex flex-col items-end">
-                <span>LATENCE: <span class="text-green-400">12ms</span></span>
-                <span>NEURONES ACTIFS: <span class="text-cyan-400">1.2 Trillion</span></span>
-            </div>
-            <button class="px-4 py-2 border border-white/20 rounded-full hover:bg-white/10 transition-all uppercase">Accès Root</button>
-        </div>
-    </header>
+        <div id="nxu-table-wrap"></div>
+      </div>
+    `;
 
-    <!-- Main Workspace -->
-    <main class="flex-grow flex p-6 gap-6 overflow-hidden">
-        
-        <!-- Left Wing: Thought Processing & Tools -->
-        <div class="w-1/4 flex flex-col gap-4 overflow-y-auto">
-            <div class="neon-glass rounded-3xl p-6">
-                <h3 class="text-xs font-bold uppercase mb-4 text-cyan-400">Capacités Cognitives</h3>
-                <div class="grid grid-cols-1 gap-3">
-                    <button class="interactive-node p-4 rounded-2xl bg-white/5 border border-white/10 transition-all text-left">
-                        <span class="block text-sm font-bold">Recherche Grounding</span>
-                        <span class="text-[9px] opacity-50">Validation en temps réel via Google Search</span>
-                    </button>
-                    <button class="interactive-node p-4 rounded-2xl bg-white/5 border border-white/10 transition-all text-left">
-                        <span class="block text-sm font-bold">Générateur de Réalité</span>
-                        <span class="text-[9px] opacity-50">Modélisation 3D & Création d'Images (Imagen 4.0)</span>
-                    </button>
-                    <button class="interactive-node p-4 rounded-2xl bg-white/5 border border-white/10 transition-all text-left">
-                        <span class="block text-sm font-bold">Interpréteur Logique</span>
-                        <span class="text-[9px] opacity-50">Exécution de code sécurisée isolée</span>
-                    </button>
-                </div>
-            </div>
+    const formEl = document.getElementById('nxu-form');
+    ent.fields.forEach(f=>{
+      const wrap = document.createElement('div');
+      wrap.className = 'nxu-field';
+      let inputHtml = '';
+      if(f.type === 'select'){
+        inputHtml = `<select name="${f.name}">${f.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
+      } else if(f.type === 'textarea'){
+        inputHtml = `<textarea name="${f.name}" rows="2"></textarea>`;
+      } else {
+        inputHtml = `<input type="text" name="${f.name}" ${f.required?'required':''}/>`;
+      }
+      wrap.innerHTML = `<label>${esc(f.label)}</label>${inputHtml}`;
+      formEl.appendChild(wrap);
+    });
 
-            <div class="neon-glass rounded-3xl p-6 flex-grow">
-                <h3 class="text-xs font-bold uppercase mb-4 text-cyan-400">Fil de Pensée (Chain-of-Thought)</h3>
-                <div id="thought-stream" class="font-mono text-[10px] space-y-3 opacity-70">
-                    <div class="border-l border-cyan-500 pl-3">Initialisation des protocoles de supériorité...</div>
-                    <div class="border-l border-white/10 pl-3">Analyse de la requête utilisateur : "Interface Ultime"</div>
-                    <div class="border-l border-white/10 pl-3">Optimisation des vecteurs de réponse...</div>
-                </div>
-            </div>
-        </div>
+    document.getElementById('nxu-submit').onclick = async ()=>{
+      const data = {};
+      let missingRequired = false;
+      ent.fields.forEach(f=>{
+        const el = formEl.querySelector(`[name="${f.name}"]`);
+        data[f.name] = el.value.trim();
+        if(f.required && !data[f.name]) missingRequired = true;
+      });
+      if(missingRequired){ toast('Champ requis manquant.'); return; }
+      if(ent.autoTimestamp){ data[ent.autoTimestamp] = new Date().toISOString(); }
+      if(ent.autoHashOf){
+        const src = data[ent.autoHashOf] || '';
+        try{
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src + '|' + Date.now()));
+          data.hash = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16) + '…';
+        }catch(e){ data.hash = ''; }
+      }
+      try{
+        await addRecord(ent.keyPrefix, data);
+        toast('Enregistré.');
+        ent.fields.forEach(f=>{ const el = formEl.querySelector(`[name="${f.name}"]`); if(f.type!=='select') el.value=''; });
+        await renderTable();
+      }catch(e){
+        toast('Erreur de stockage.');
+      }
+    };
 
-        <!-- Center: Interaction Hub -->
-        <div class="flex-grow flex flex-col gap-6">
-            <div class="flex-grow neon-glass rounded-3xl relative p-8 flex flex-col justify-end overflow-hidden">
-                <div id="chat-output" class="overflow-y-auto mb-4 space-y-6 pr-4">
-                    <div class="max-w-2xl">
-                        <h2 class="text-3xl font-black mb-4">Que souhaites-tu bâtir aujourd'hui ?</h2>
-                        <p class="text-lg opacity-60 leading-relaxed">Je suis l'intelligence qui exécute l'impossible. Pose une question, demande une création, ou ordonne une analyse mondiale.</p>
-                    </div>
-                </div>
+    await renderTable();
+  }
 
-                <div class="relative group">
-                    <div class="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
-                    <div class="relative flex items-center bg-black/60 border border-white/10 rounded-2xl p-2">
-                        <textarea id="main-input" rows="1" class="flex-grow bg-transparent border-none focus:ring-0 p-4 text-white placeholder-white/30 resize-none font-light" placeholder="Incitez la singularité..."></textarea>
-                        <button onclick="processCommand()" class="bg-white text-black font-bold px-8 py-4 rounded-xl hover:bg-cyan-400 transition-all uppercase text-xs tracking-tighter">Exécuter</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+  async function renderTable(){
+    const ent = ENTITIES[activeTab];
+    const wrap = document.getElementById('nxu-table-wrap');
+    wrap.innerHTML = '<div class="nxu-empty">Chargement…</div>';
+    const items = await listEntity(ent.keyPrefix);
 
-        <!-- Right Wing: Live Data & Multi-Modality -->
-        <div class="w-1/4 flex flex-col gap-4">
-            <div class="neon-glass rounded-3xl p-6 flex-grow overflow-hidden">
-                <h3 class="text-xs font-bold uppercase mb-4 text-cyan-400">Analyse de Données en Direct</h3>
-                <div id="data-visualization" class="h-48 border border-white/5 rounded-xl bg-black/20 mb-4 flex items-center justify-center relative overflow-hidden">
-                    <div class="absolute inset-0 flex items-center justify-center">
-                        <div class="w-32 h-32 border-4 border-cyan-500/20 rounded-full animate-ping"></div>
-                    </div>
-                    <span class="text-[10px] uppercase font-mono tracking-widest opacity-40">Moteur Vectoriel Actif</span>
-                </div>
-                <div class="space-y-4">
-                    <div class="flex justify-between items-center">
-                        <span class="text-[10px] uppercase opacity-50 tracking-widest">Confiance Factuelle</span>
-                        <span class="text-xs text-green-400 font-bold">99.8%</span>
-                    </div>
-                    <div class="w-full bg-white/5 h-1 rounded-full">
-                        <div class="bg-cyan-500 h-1 rounded-full" style="width: 99.8%"></div>
-                    </div>
-                </div>
-            </div>
+    if(items.length === 0){
+      wrap.innerHTML = `<div class="nxu-empty"><b>${esc(ent.empty)}</b><br/><span style="font-size:10px;">Aucune donnée simulée n'est affichée ici — ajoutez un enregistrement ci-dessus, ou branchez cette vue sur Supabase.</span></div>`;
+      return;
+    }
 
-            <div class="neon-glass rounded-3xl p-4 flex gap-2">
-                <div class="flex-grow p-4 bg-white/5 rounded-2xl text-center">
-                    <span class="block text-xl font-black">4.0</span>
-                    <span class="text-[8px] uppercase opacity-40">Vision</span>
-                </div>
-                <div class="flex-grow p-4 bg-white/5 rounded-2xl text-center">
-                    <span class="block text-xl font-black">TTS</span>
-                    <span class="text-[8px] uppercase opacity-40">Audio</span>
-                </div>
-                <div class="flex-grow p-4 bg-white/5 rounded-2xl text-center">
-                    <span class="block text-xl font-black">GPT-5</span>
-                    <span class="text-[8px] uppercase opacity-40">Logic</span>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer Status Bar -->
-    <footer class="px-6 py-2 bg-black border-t border-white/5 flex justify-between items-center text-[9px] font-mono text-white/30 uppercase tracking-[0.2em]">
-        <div>Système Opérationnel • Pas de menaces détectées</div>
-        <div class="flex gap-4">
-            <span class="flex items-center gap-2"><span class="w-1 h-1 bg-green-500 rounded-full"></span> IA Singularity Protocol</span>
-            <span class="flex items-center gap-2"><span class="w-1 h-1 bg-cyan-500 rounded-full"></span> Flux Temps Réel</span>
-        </div>
-    </footer>
-
-    <script>
-        // --- THREE.JS BACKGROUND (The Neural Network) ---
-        let scene, camera, renderer, particles;
-        
-        function initThree() {
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            document.getElementById('canvas-container').appendChild(renderer.domElement);
-
-            const geometry = new THREE.BufferGeometry();
-            const vertices = [];
-            for (let i = 0; i < 2000; i++) {
-                vertices.push(THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000));
-            }
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-            const material = new THREE.PointsMaterial({ color: 0x00f2ff, size: 2, transparent: true, opacity: 0.5 });
-            particles = new THREE.Points(geometry, material);
-            scene.add(particles);
-            camera.position.z = 500;
+    const statusCols = new Set(['status','result']);
+    let html = '<table class="nxu-table"><thead><tr>';
+    ent.columns.forEach(c=> html += `<th>${esc(c.replace(/_/g,' '))}</th>`);
+    html += '<th></th></tr></thead><tbody>';
+    items.forEach(item=>{
+      html += '<tr>';
+      ent.columns.forEach(c=>{
+        let val = item[c] || '';
+        if(c === 'recorded_at' && val){
+          val = new Date(val).toLocaleString('fr-CA');
         }
-
-        function animate() {
-            requestAnimationFrame(animate);
-            particles.rotation.y += 0.001;
-            particles.rotation.x += 0.0005;
-            renderer.render(scene, camera);
+        if(statusCols.has(c) && val){
+          html += `<td><span class="nxu-status ${statusClass(val)}">${esc(val)}</span></td>`;
+        } else {
+          html += `<td>${esc(val)}</td>`;
         }
+      });
+      html += `<td><div class="nxu-row-actions"><button class="del" data-id="${esc(item.id)}">Suppr.</button></div></td>`;
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    html += `<div class="nxu-footer-note">${items.length} enregistrement(s) — stockage persistant local à ce prototype (personnel, non partagé).</div>`;
+    wrap.innerHTML = html;
 
-        // --- COMMAND PROCESSING ---
-        function processCommand() {
-            const input = document.getElementById('main-input');
-            const output = document.getElementById('chat-output');
-            const stream = document.getElementById('thought-stream');
-            
-            if (!input.value.trim()) return;
+    wrap.querySelectorAll('button.del').forEach(btn=>{
+      btn.onclick = async ()=>{
+        await deleteRecord(ent.keyPrefix, btn.dataset.id);
+        toast('Supprimé.');
+        await renderTable();
+      };
+    });
+  }
 
-            // Logique de simulation de supériorité
-            const userMsg = input.value;
-            input.value = "";
+  // ---- Atlas Global (Léviathan) — real sites & cables, real Leaflet map, computed stats ----
+  const ATLAS_SITE_KEY = 'nxu:sites:';
+  const ATLAS_CABLE_KEY = 'nxu:cables:';
+  const SITE_FIELDS = [
+    {name:'name', label:'Nom du site', type:'text', required:true},
+    {name:'type', label:'Type', type:'select', options:['datacenter','cloud','ai']},
+    {name:'lat', label:'Latitude', type:'text', required:true},
+    {name:'lng', label:'Longitude', type:'text', required:true},
+    {name:'operator', label:'Opérateur', type:'text'},
+    {name:'power', label:'Capacité', type:'text'},
+    {name:'function', label:'Fonction', type:'text'},
+    {name:'status', label:'Statut', type:'select', options:['Opérationnel','En construction','Hors ligne']},
+  ];
+  const CABLE_FIELDS = [
+    {name:'name', label:'Nom du câble', type:'text', required:true},
+    {name:'lat1', label:'Lat. point A', type:'text', required:true},
+    {name:'lng1', label:'Lng. point A', type:'text', required:true},
+    {name:'lat2', label:'Lat. point B', type:'text', required:true},
+    {name:'lng2', label:'Lng. point B', type:'text', required:true},
+    {name:'status', label:'Statut', type:'select', options:['Actif','Maintenance','Coupé']},
+  ];
+  let atlasLayers = { datacenter:true, cloud:true, ai:true, cables:true };
+  let atlasMapInstance = null;
 
-            // Add to Chat
-            output.innerHTML += `
-                <div class="flex flex-col items-end gap-2 animate-fade-in">
-                    <div class="bg-cyan-500/10 border border-cyan-500/30 px-6 py-3 rounded-2xl rounded-tr-none text-sm font-light">
-                        ${userMsg}
-                    </div>
-                </div>
-            `;
+  function fieldsFormHtml(fields, idPrefix){
+    return fields.map(f=>{
+      let input = '';
+      if(f.type==='select'){
+        input = `<select name="${f.name}">${f.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
+      } else {
+        input = `<input type="text" name="${f.name}" ${f.required?'required':''}/>`;
+      }
+      return `<div class="nxu-field"><label>${esc(f.label)}</label>${input}</div>`;
+    }).join('');
+  }
 
-            // Add to Thought Stream
-            const thinking = document.createElement('div');
-            thinking.className = "border-l border-cyan-400 pl-3 text-cyan-400";
-            thinking.innerText = `Analyse multidimensionnelle de : "${userMsg.substring(0, 20)}..."`;
-            stream.prepend(thinking);
+  function readForm(formEl, fields){
+    const data = {}; let missing = false;
+    fields.forEach(f=>{
+      const el = formEl.querySelector(`[name="${f.name}"]`);
+      data[f.name] = el.value.trim();
+      if(f.required && !data[f.name]) missing = true;
+    });
+    return {data, missing};
+  }
 
-            setTimeout(() => {
-                output.innerHTML += `
-                    <div class="flex flex-col items-start gap-2 max-w-2xl">
-                        <div class="bg-white/5 border border-white/10 px-6 py-4 rounded-2xl rounded-tl-none text-md leading-relaxed">
-                            <span class="block text-[10px] text-cyan-500 font-bold uppercase mb-2">Architecte Supérieur</span>
-                            Commande reçue. J'ai mobilisé mes moteurs de recherche et mon noyau logique pour synthétiser une réponse parfaite. 
-                            <br><br>
-                            Voulez-vous que je génère les fichiers nécessaires ou que je lance une simulation de résultat ?
-                        </div>
-                    </div>
-                `;
-                output.scrollTop = output.scrollHeight;
-            }, 1000);
-        }
+  async function renderAtlasPanel(){
+    contentEl.innerHTML = `
+      <div class="nxu-panel">
+        <h2>Atlas Global — Infrastructures Léviathan</h2>
+        <div class="desc">Carte réelle des sites d'infrastructure et des liaisons déclarés. Aucune donnée n'est simulée : la carte et les statistiques ci-dessous reflètent uniquement ce qui a été ajouté ici.</div>
 
-        window.onload = () => {
-            initThree();
-            animate();
-            
-            // Auto-resize textarea
-            const tx = document.getElementById('main-input');
-            tx.addEventListener("input", OnInput, false);
-            function OnInput() {
-                this.style.height = "auto";
-                this.style.height = (this.scrollHeight) + "px";
-            }
-        };
+        <div id="nxu-atlas-stats" class="nxu-stats-grid"></div>
 
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    </script>
-</body>
-</html>
+        <div class="nxu-subhead">Ajouter un site</div>
+        <form id="nxu-site-form" class="nxu-form">${fieldsFormHtml(SITE_FIELDS)}</form>
+        <div style="margin-bottom:18px;"><button type="button" class="nxu-btn" id="nxu-site-submit">+ Ajouter le site</button></div>
+
+        <div class="nxu-subhead">Ajouter une liaison (câble / lien réseau)</div>
+        <form id="nxu-cable-form" class="nxu-form">${fieldsFormHtml(CABLE_FIELDS)}</form>
+        <div style="margin-bottom:18px;"><button type="button" class="nxu-btn" id="nxu-cable-submit">+ Ajouter la liaison</button></div>
+
+        <div class="nxu-subhead">Couches affichées</div>
+        <div class="nxu-layers">
+          <label><input type="checkbox" data-layer="datacenter" ${atlasLayers.datacenter?'checked':''}/> Centres de données</label>
+          <label><input type="checkbox" data-layer="cloud" ${atlasLayers.cloud?'checked':''}/> Régions Cloud</label>
+          <label><input type="checkbox" data-layer="ai" ${atlasLayers.ai?'checked':''}/> Clusters IA</label>
+          <label><input type="checkbox" data-layer="cables" ${atlasLayers.cables?'checked':''}/> Liaisons</label>
+        </div>
+
+        <div id="nxu-atlas-map"></div>
+        <div id="nxu-atlas-list"></div>
+      </div>
+    `;
+
+    document.getElementById('nxu-site-submit').onclick = async ()=>{
+      const formEl = document.getElementById('nxu-site-form');
+      const {data, missing} = readForm(formEl, SITE_FIELDS);
+      if(missing || isNaN(parseFloat(data.lat)) || isNaN(parseFloat(data.lng))){
+        toast('Nom, latitude et longitude valides requis.'); return;
+      }
+      await addRecord(ATLAS_SITE_KEY, data);
+      toast('Site ajouté.');
+      SITE_FIELDS.forEach(f=>{ const el = formEl.querySelector(`[name="${f.name}"]`); if(f.type!=='select') el.value=''; });
+      await refreshAtlas();
+    };
+
+    document.getElementById('nxu-cable-submit').onclick = async ()=>{
+      const formEl = document.getElementById('nxu-cable-form');
+      const {data, missing} = readForm(formEl, CABLE_FIELDS);
+      const coordsValid = ['lat1','lng1','lat2','lng2'].every(k=>!isNaN(parseFloat(data[k])));
+      if(missing || !coordsValid){
+        toast('Nom et 4 coordonnées valides requis.'); return;
+      }
+      await addRecord(ATLAS_CABLE_KEY, data);
+      toast('Liaison ajoutée.');
+      CABLE_FIELDS.forEach(f=>{ const el = formEl.querySelector(`[name="${f.name}"]`); if(f.type!=='select') el.value=''; });
+      await refreshAtlas();
+    };
+
+    contentEl.querySelectorAll('.nxu-layers input[type="checkbox"]').forEach(cb=>{
+      cb.onchange = ()=>{ atlasLayers[cb.dataset.layer] = cb.checked; drawAtlasMap(atlasSitesCache, atlasCablesCache); };
+    });
+
+    await refreshAtlas();
+  }
+
+  let atlasSitesCache = [];
+  let atlasCablesCache = [];
+
+  async function refreshAtlas(){
+    atlasSitesCache = await listEntity(ATLAS_SITE_KEY);
+    atlasCablesCache = await listEntity(ATLAS_CABLE_KEY);
+    renderAtlasStats(atlasSitesCache, atlasCablesCache);
+    drawAtlasMap(atlasSitesCache, atlasCablesCache);
+    renderAtlasList(atlasSitesCache, atlasCablesCache);
+  }
+
+  function renderAtlasStats(sites, cables){
+    const statsEl = document.getElementById('nxu-atlas-stats');
+    if(!statsEl) return;
+    const byType = {datacenter:0, cloud:0, ai:0};
+    sites.forEach(s=>{ if(byType[s.type]!==undefined) byType[s.type]++; });
+    const boxes = [
+      {n: sites.length, l:'Sites enregistrés'},
+      {n: byType.datacenter, l:'Centres de données'},
+      {n: byType.cloud, l:'Régions Cloud'},
+      {n: byType.ai, l:'Clusters IA'},
+      {n: cables.length, l:'Liaisons déclarées'},
+    ];
+    if(sites.length===0 && cables.length===0){
+      statsEl.innerHTML = `<div class="nxu-empty" style="grid-column:1/-1;"><b>AUCUNE DONNÉE</b><br/><span style="font-size:10px;">Aucun site ni liaison n'a encore été ajouté à l'Atlas.</span></div>`;
+      return;
+    }
+    statsEl.innerHTML = boxes.map(b=>`<div class="nxu-stat-box"><div class="n">${b.n}</div><div class="l">${esc(b.l)}</div></div>`).join('');
+  }
+
+  function drawAtlasMap(sites, cables){
+    const mapEl = document.getElementById('nxu-atlas-map');
+    if(!mapEl || typeof L === 'undefined') return;
+
+    if(atlasMapInstance){ atlasMapInstance.remove(); atlasMapInstance = null; }
+    atlasMapInstance = L.map(mapEl, { zoomControl:true }).setView([30, 0], 2);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+    }).addTo(atlasMapInstance);
+
+    const colorFor = t => t==='datacenter' ? '#00ffe7' : (t==='cloud' ? '#d4af37' : (t==='ai' ? '#ff4d5e' : '#ffffff'));
+
+    sites.forEach(site=>{
+      if(!atlasLayers[site.type]) return;
+      const lat = parseFloat(site.lat), lng = parseFloat(site.lng);
+      if(isNaN(lat) || isNaN(lng)) return;
+      const color = colorFor(site.type);
+      const icon = L.divIcon({
+        html: `<div style="background:${color}; width:11px; height:11px; border-radius:50%; box-shadow:0 0 8px ${color}; border:2px solid #05070a;"></div>`,
+        className:'', iconSize:[11,11], iconAnchor:[5,5]
+      });
+      const popup = `<div style="min-width:160px;">
+          <div style="font-family:'Orbitron',sans-serif; color:#00ffe7; font-size:12px; margin-bottom:4px;">${esc(site.name)}</div>
+          <div style="font-size:11px;">Opérateur : ${esc(site.operator||'—')}</div>
+          <div style="font-size:11px;">Capacité : ${esc(site.power||'—')}</div>
+          <div style="font-size:11px;">Fonction : ${esc(site['function']||'—')}</div>
+          <div style="font-size:10px; margin-top:4px; color:#0aff9d;">${esc(site.status||'—')}</div>
+        </div>`;
+      L.marker([lat,lng], {icon}).bindPopup(popup).addTo(atlasMapInstance);
+    });
+
+    if(atlasLayers.cables){
+      cables.forEach(cable=>{
+        const p1 = [parseFloat(cable.lat1), parseFloat(cable.lng1)];
+        const p2 = [parseFloat(cable.lat2), parseFloat(cable.lng2)];
+        if(p1.some(isNaN) || p2.some(isNaN)) return;
+        L.polyline([p1,p2], { color:'#00ffe7', weight:2, opacity:0.55, dashArray:'5,8' })
+          .bindPopup(`<b>${esc(cable.name)}</b><br/>${esc(cable.status||'—')}`)
+          .addTo(atlasMapInstance);
+      });
+    }
+  }
+
+  function renderAtlasList(sites, cables){
+    const listEl = document.getElementById('nxu-atlas-list');
+    if(!listEl) return;
+    if(sites.length===0){
+      listEl.innerHTML = '';
+      return;
+    }
+    let html = `<div class="nxu-subhead">Sites enregistrés</div><table class="nxu-table"><thead><tr><th>Nom</th><th>Type</th><th>Opérateur</th><th>Statut</th><th></th></tr></thead><tbody>`;
+    sites.forEach(s=>{
+      html += `<tr><td>${esc(s.name)}</td><td>${esc(s.type)}</td><td>${esc(s.operator)}</td><td><span class="nxu-status ${statusClass(s.status)}">${esc(s.status)}</span></td><td><div class="nxu-row-actions"><button class="del-site" data-id="${esc(s.id)}">Suppr.</button></div></td></tr>`;
+    });
+    html += '</tbody></table>';
+    listEl.innerHTML = html;
+    listEl.querySelectorAll('button.del-site').forEach(btn=>{
+      btn.onclick = async ()=>{
+        await deleteRecord(ATLAS_SITE_KEY, btn.dataset.id);
+        toast('Site supprimé.');
+        await refreshAtlas();
+      };
+    });
+  }
+
+  // ---- Portail NXU$ — real, clickable links to actual deployments ----
+  const PORTAL_VERIFIED = [
+    {
+      name: 'Command & Control Unit',
+      url: 'https://ccs-flame.vercel.app/',
+      desc: 'Cockpit de pilotage : statut des 5 couches (LEVIATHAN, NXU CORE, NEXUS, PRIME, CONTINUUM), agents, pipeline cognitif.',
+      verified: '16 juillet 2026',
+    },
+    {
+      name: 'Livre Blanc — Léviathan',
+      url: 'https://skills-copilot-codespaces-vscode-fawn.vercel.app/',
+      desc: 'Documentation interactive complète en 30 chapitres / 3 volumes (fondations, interface cognitive, évolution & gouvernance).',
+      verified: '16 juillet 2026',
+    },
+    {
+      name: 'NXU — Univers Digital Post-Hardware',
+      url: 'https://neura-x-ultime-ytua.vercel.app/',
+      desc: "Page manifeste : Pyramides de Logs Immortelles, les 4 Titans Bâtisseurs (Gemini, Claude, GPT, Ninja), piliers technologiques.",
+      verified: '16 juillet 2026',
+    },
+  ];
+  const PORTAL_CUSTOM_KEY = 'nxu:portallinks:';
+  const PORTAL_FIELDS = [
+    {name:'name', label:'Nom du déploiement', type:'text', required:true},
+    {name:'url', label:'URL réelle (https://...)', type:'text', required:true},
+    {name:'desc', label:'Description', type:'textarea'},
+  ];
+
+  function isValidUrl(u){
+    try{ const p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:'; }catch(e){ return false; }
+  }
+
+  async function renderPortalPanel(){
+    contentEl.innerHTML = `
+      <div class="nxu-panel">
+        <h2>Portail NXU$ — Liens Réels</h2>
+        <div class="desc">Navigation directe vers les déploiements réellement en ligne. Les entrées ci-dessous ont été vérifiées par récupération effective de leur contenu — aucun lien fictif ou décoratif.</div>
+
+        <div class="nxu-subhead">Déploiements vérifiés</div>
+        <div id="nxu-portal-verified"></div>
+
+        <div class="nxu-subhead">Ajouter un déploiement</div>
+        <div class="desc" style="margin-top:-8px;">Ajoute ici tout autre déploiement réel (ex. un portail dont l'URL n'a pas encore pu être vérifiée dans cette conversation). L'URL doit être valide ; elle n'est pas vérifiée automatiquement par l'outil.</div>
+        <form id="nxu-portal-form" class="nxu-form">${fieldsFormHtml(PORTAL_FIELDS)}</form>
+        <div style="margin-bottom:18px;"><button type="button" class="nxu-btn" id="nxu-portal-submit">+ Ajouter le lien</button></div>
+
+        <div class="nxu-subhead">Déploiements ajoutés manuellement</div>
+        <div id="nxu-portal-custom"></div>
+      </div>
+    `;
+
+    const verifiedEl = document.getElementById('nxu-portal-verified');
+    verifiedEl.innerHTML = PORTAL_VERIFIED.map(p => `
+      <div class="nxu-stat-box" style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-family:'Orbitron',sans-serif; font-size:12.5px; color:var(--cyan); letter-spacing:0.5px;">${esc(p.name)}</div>
+            <div style="font-size:11px; color:var(--text); margin:5px 0 6px; line-height:1.5;">${esc(p.desc)}</div>
+            <div style="font-size:9.5px; color:var(--text-dim);">Vérifié le ${esc(p.verified)} — <span style="color:#0aff9d;">contenu récupéré avec succès</span></div>
+          </div>
+          <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="nxu-btn" style="text-decoration:none; white-space:nowrap;">Ouvrir →</a>
+        </div>
+        <div style="font-size:9.5px; color:var(--text-dim); margin-top:6px; word-break:break-all;">${esc(p.url)}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('nxu-portal-submit').onclick = async ()=>{
+      const formEl = document.getElementById('nxu-portal-form');
+      const {data, missing} = readForm(formEl, PORTAL_FIELDS);
+      if(missing || !isValidUrl(data.url)){
+        toast('Nom et URL http(s) valide requis.'); return;
+      }
+      await addRecord(PORTAL_CUSTOM_KEY, data);
+      toast('Lien ajouté.');
+      PORTAL_FIELDS.forEach(f=>{ const el = formEl.querySelector(`[name="${f.name}"]`); el.value=''; });
+      await renderPortalCustomList();
+    };
+
+    await renderPortalCustomList();
+  }
+
+  async function renderPortalCustomList(){
+    const el = document.getElementById('nxu-portal-custom');
+    if(!el) return;
+    const items = await listEntity(PORTAL_CUSTOM_KEY);
+    if(items.length === 0){
+      el.innerHTML = `<div class="nxu-empty"><b>AUCUN LIEN AJOUTÉ</b><br/><span style="font-size:10px;">Aucun déploiement supplémentaire n'a encore été enregistré ici.</span></div>`;
+      return;
+    }
+    el.innerHTML = items.map(p => `
+      <div class="nxu-stat-box" style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-family:'Orbitron',sans-serif; font-size:12.5px; color:var(--gold);">${esc(p.name)}</div>
+            <div style="font-size:11px; color:var(--text); margin:5px 0 6px; line-height:1.5;">${esc(p.desc||'—')}</div>
+            <div style="font-size:9.5px; color:var(--text-dim);">Ajouté manuellement — non vérifié par récupération de contenu</div>
+          </div>
+          <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="nxu-btn ghost" style="text-decoration:none; white-space:nowrap;">Ouvrir →</a>
+        </div>
+        <div style="font-size:9.5px; color:var(--text-dim); margin-top:6px; word-break:break-all;">${esc(p.url)}</div>
+        <div class="nxu-row-actions" style="margin-top:8px;"><button class="del-link" data-id="${esc(p.id)}">Supprimer</button></div>
+      </div>
+    `).join('');
+    el.querySelectorAll('button.del-link').forEach(btn=>{
+      btn.onclick = async ()=>{
+        await deleteRecord(PORTAL_CUSTOM_KEY, btn.dataset.id);
+        toast('Lien supprimé.');
+        await renderPortalCustomList();
+      };
+    });
+  }
+
+  renderTabs();
+  renderPanel();
+})();
+</script>
