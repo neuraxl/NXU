@@ -233,6 +233,34 @@
       ],
       columns: ['concept','context','relations','provenance','confidence'],
     },
+    missions: {
+      label: 'Missions',
+      keyPrefix: 'nxu:missions:',
+      empty: 'AUCUNE MISSION ENREGISTRÉE',
+      desc: "Objectifs assignés à un agent ou un workflow (Ch.08). Cascade décisionnelle : Mission → Programme → Projet → Workflow → Agent (Ch.20).",
+      fields: [
+        {name:'name', label:'Nom de la mission', type:'text', required:true},
+        {name:'objective', label:'Objectif', type:'textarea'},
+        {name:'assigned_to', label:'Assignée à (agent ou workflow)', type:'text'},
+        {name:'priority', label:'Priorité', type:'select', options:['Basse','Normale','Haute','Critique']},
+        {name:'status', label:'Statut', type:'select', options:['active','idle','warning','error']},
+      ],
+      columns: ['name','objective','assigned_to','priority','status'],
+    },
+    workflows: {
+      label: 'Workflows',
+      keyPrefix: 'nxu:workflows:',
+      empty: 'AUCUN WORKFLOW ENREGISTRÉ',
+      desc: "Chaînes opératoires automatisées (Ch.10). Cycle itératif : Déclencheur → Analyse → Décision → Action → Validation.",
+      fields: [
+        {name:'name', label:'Nom du workflow', type:'text', required:true},
+        {name:'type', label:'Type', type:'select', options:['Séquentiel','Parallèle','Adaptatif','Événementiel']},
+        {name:'current_step', label:'Étape actuelle', type:'select', options:['Déclencheur','Analyse','Décision','Action','Validation']},
+        {name:'mission', label:'Mission liée (optionnel)', type:'text'},
+        {name:'status', label:'Statut', type:'select', options:['active','idle','warning','error']},
+      ],
+      columns: ['name','type','current_step','mission','status'],
+    },
     titan_logs: {
       label: 'Titans — Pyramid Logs',
       keyPrefix: 'nxu:titanlogs:',
@@ -485,6 +513,8 @@
         <div id="nxu-atlas-stats" class="nxu-stats-grid"></div>
 
         <div class="nxu-subhead">Ajouter un site</div>
+        <div class="desc" style="margin-top:-8px;">Ajoute tes propres sites, ou charge des références publiques réelles ci-dessous (grands opérateurs connus, avec lien officiel vérifié — pas des données Léviathan en temps réel).</div>
+        <div style="margin-bottom:14px;"><button type="button" class="nxu-btn ghost" id="nxu-load-examples">Charger des exemples publics vérifiés</button></div>
         <form id="nxu-site-form" class="nxu-form">${fieldsFormHtml(SITE_FIELDS)}</form>
         <div style="margin-bottom:18px;"><button type="button" class="nxu-btn" id="nxu-site-submit">+ Ajouter le site</button></div>
 
@@ -517,6 +547,19 @@
       await addRecord(ATLAS_SITE_KEY, data);
       toast('Site ajouté.');
       SITE_FIELDS.forEach(f=>{ const el = formEl.querySelector(`[name="${f.name}"]`); if(f.type!=='select') el.value=''; });
+      await refreshAtlas();
+    };
+
+    document.getElementById('nxu-load-examples').onclick = async ()=>{
+      const EXAMPLE_SITES = [
+        { name:"Ashburn (Data Center Alley)", type:"datacenter", lat:"39.043", lng:"-77.487", operator:"Equinix / Digital Realty", power:"Hub multi-opérateurs majeur", function:"Internet Exchange, Cloud", status:"Opérationnel", url:"https://www.equinix.com/data-centers" },
+        { name:"Grange Castle, Dublin", type:"cloud", lat:"53.324", lng:"-6.425", operator:"Microsoft", power:"Campus cloud Europe", function:"Europe Cloud", status:"Opérationnel", url:"https://datacenters.microsoft.com/" },
+        { name:"Google Cloud — Régions", type:"cloud", lat:"37.422", lng:"-122.084", operator:"Google Cloud", power:"Réseau mondial de régions", function:"Cloud public", status:"Opérationnel", url:"https://cloud.google.com/about/locations" },
+        { name:"AWS — Infrastructure mondiale", type:"cloud", lat:"39.043", lng:"-77.487", operator:"Amazon Web Services", power:"Réseau mondial de régions/AZ", function:"Cloud public", status:"Opérationnel", url:"https://aws.amazon.com/about-aws/global-infrastructure/" },
+        { name:"NTT — Data Centers", type:"datacenter", lat:"35.688", lng:"139.764", operator:"NTT", power:"Réseau mondial", function:"Cloud Asie-Pacifique", status:"Opérationnel", url:"https://www.global.ntt/data-centers/" },
+      ];
+      for(const site of EXAMPLE_SITES){ await addRecord(ATLAS_SITE_KEY, site); }
+      toast('Exemples publics chargés.');
       await refreshAtlas();
     };
 
@@ -597,6 +640,7 @@
           <div style="font-size:11px;">Capacité : ${esc(site.power||'—')}</div>
           <div style="font-size:11px;">Fonction : ${esc(site['function']||'—')}</div>
           <div style="font-size:10px; margin-top:4px; color:#0aff9d;">${esc(site.status||'—')}</div>
+          ${ site.url && isValidUrl(site.url) ? `<div style="margin-top:6px;"><a href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" style="color:#00ffe7;">Voir la page réelle →</a></div>` : '' }
         </div>`;
       L.marker([lat,lng], {icon}).bindPopup(popup).addTo(atlasMapInstance);
     });
@@ -620,9 +664,10 @@
       listEl.innerHTML = '';
       return;
     }
-    let html = `<div class="nxu-subhead">Sites enregistrés</div><table class="nxu-table"><thead><tr><th>Nom</th><th>Type</th><th>Opérateur</th><th>Statut</th><th></th></tr></thead><tbody>`;
+    let html = `<div class="nxu-subhead">Sites enregistrés</div><table class="nxu-table"><thead><tr><th>Nom</th><th>Type</th><th>Opérateur</th><th>Statut</th><th>Lien</th><th></th></tr></thead><tbody>`;
     sites.forEach(s=>{
-      html += `<tr><td>${esc(s.name)}</td><td>${esc(s.type)}</td><td>${esc(s.operator)}</td><td><span class="nxu-status ${statusClass(s.status)}">${esc(s.status)}</span></td><td><div class="nxu-row-actions"><button class="del-site" data-id="${esc(s.id)}">Suppr.</button></div></td></tr>`;
+      const linkCell = (s.url && isValidUrl(s.url)) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);">Ouvrir →</a>` : '<span style="color:var(--text-dim);">—</span>';
+      html += `<tr><td>${esc(s.name)}</td><td>${esc(s.type)}</td><td>${esc(s.operator)}</td><td><span class="nxu-status ${statusClass(s.status)}">${esc(s.status)}</span></td><td>${linkCell}</td><td><div class="nxu-row-actions"><button class="del-site" data-id="${esc(s.id)}">Suppr.</button></div></td></tr>`;
     });
     html += '</tbody></table>';
     listEl.innerHTML = html;
