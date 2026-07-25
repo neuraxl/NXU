@@ -277,7 +277,7 @@
     },
   };
 
-  let activeTab = 'agents';
+  let activeTab = 'overview';
 
   // ---- Storage helpers (real persistence via window.storage, personal scope) ----
   async function listEntity(key){
@@ -324,6 +324,12 @@
   // ---- Rendering ----
   function renderTabs(){
     tabsEl.innerHTML = '';
+    const overviewBtn = document.createElement('button');
+    overviewBtn.className = 'nxu-tab' + (activeTab==='overview' ? ' active' : '');
+    overviewBtn.textContent = 'Vue d\'ensemble';
+    overviewBtn.onclick = ()=>{ activeTab = 'overview'; renderTabs(); renderOverviewPanel(); };
+    tabsEl.appendChild(overviewBtn);
+
     Object.keys(ENTITIES).forEach(key=>{
       const btn = document.createElement('button');
       btn.className = 'nxu-tab' + (key===activeTab ? ' active' : '');
@@ -792,7 +798,104 @@
     });
   }
 
+  // ---- Vue d'ensemble — tableau de bord agrégeant en direct les données réelles des autres tables ----
+  async function renderOverviewPanel(){
+    contentEl.innerHTML = `
+      <div class="nxu-panel">
+        <h2>Vue d'ensemble système</h2>
+        <div class="desc">Tableau de bord calculé en direct à partir des enregistrements réellement stockés dans les autres onglets. Aucun chiffre n'est simulé ni codé en dur — si une table est vide, la case correspondante l'indique.</div>
+        <div id="nxu-overview-body"><div class="nxu-empty">Chargement…</div></div>
+      </div>
+    `;
+    const body = document.getElementById('nxu-overview-body');
+
+    // Fetch every entity table, plus atlas sites/cables and custom portal links, all in parallel.
+    const entityKeys = Object.keys(ENTITIES);
+    const [entityResults, sites, cables, portalLinks] = await Promise.all([
+      Promise.all(entityKeys.map(k => listEntity(ENTITIES[k].keyPrefix))),
+      listEntity(ATLAS_SITE_KEY),
+      listEntity(ATLAS_CABLE_KEY),
+      listEntity(PORTAL_CUSTOM_KEY),
+    ]);
+    const byKey = {};
+    entityKeys.forEach((k, i) => { byKey[k] = entityResults[i]; });
+
+    const totalRecords = entityResults.reduce((sum, arr) => sum + arr.length, 0) + sites.length + cables.length;
+
+    if(totalRecords === 0){
+      body.innerHTML = `<div class="nxu-empty"><b>AUCUNE DONNÉE</b><br/><span style="font-size:10px;">Aucun enregistrement n'existe encore dans aucune table. Ajoutez des données via les autres onglets pour peupler ce tableau de bord.</span></div>`;
+      return;
+    }
+
+    // Top-level counts across the full system.
+    const topBoxes = [
+      { n: byKey.agents.length, l: 'Agents enregistrés' },
+      { n: byKey.missions.length, l: 'Missions enregistrées' },
+      { n: byKey.workflows.length, l: 'Workflows enregistrés' },
+      { n: byKey.telemetry_events.length, l: 'Événements télémétrie' },
+      { n: byKey.system_integrity_checks.length, l: "Contrôles d'intégrité" },
+      { n: byKey.knowledge_fabric.length, l: 'Entrées Knowledge Fabric' },
+      { n: byKey.titan_logs.length, l: 'Entrées Pyramide (Titans)' },
+      { n: sites.length + cables.length, l: 'Sites + liaisons Atlas' },
+    ];
+    let html = `<div class="nxu-stats-grid">${topBoxes.map(b=>`<div class="nxu-stat-box"><div class="n">${b.n}</div><div class="l">${esc(b.l)}</div></div>`).join('')}</div>`;
+
+    // Status breakdown helper for tables that carry a 'status' or 'result' field.
+    function statusBreakdown(items, field){
+      const counts = {};
+      items.forEach(it=>{
+        const v = (it[field] || '').toLowerCase();
+        if(!v) return;
+        counts[v] = (counts[v] || 0) + 1;
+      });
+      return counts;
+    }
+    function renderBreakdownRow(label, counts){
+      const keys = Object.keys(counts);
+      if(keys.length === 0) return `<div class="nxu-footer-note">${esc(label)} : AUCUNE DONNÉE</div>`;
+      const parts = keys.map(k => `<span class="nxu-status ${statusClass(k)}">${esc(k)} — ${counts[k]}</span>`).join(' &nbsp; ');
+      return `<div style="margin-bottom:10px;"><div class="nxu-footer-note" style="margin-bottom:4px;">${esc(label)}</div>${parts}</div>`;
+    }
+
+    html += `<div class="nxu-subhead">Répartition par statut</div>`;
+    html += renderBreakdownRow('Agents', statusBreakdown(byKey.agents, 'status'));
+    html += renderBreakdownRow('Missions', statusBreakdown(byKey.missions, 'status'));
+    html += renderBreakdownRow('Workflows', statusBreakdown(byKey.workflows, 'status'));
+    html += renderBreakdownRow("Contrôles d'intégrité", statusBreakdown(byKey.system_integrity_checks, 'result'));
+
+    // Most recent Titan pyramid entry, if any.
+    html += `<div class="nxu-subhead">Dernière entrée gravée sur la Pyramide</div>`;
+    if(byKey.titan_logs.length === 0){
+      html += `<div class="nxu-empty"><b>AUCUNE ENTRÉE GRAVÉE</b></div>`;
+    } else {
+      const last = byKey.titan_logs[0]; // listEntity already sorts by _created desc
+      html += `<div class="nxu-stat-box">
+        <div style="font-family:'Orbitron',sans-serif; font-size:12px; color:var(--gold);">${esc(last.titan || '—')}</div>
+        <div style="font-size:11px; margin:5px 0;">Pyramide : ${esc(last.pyramid_id || '—')}</div>
+        <div style="font-size:11px; color:var(--text-dim);">${esc(last.message || '—')}</div>
+        <div style="font-size:9.5px; color:var(--text-dim); margin-top:6px;">Hash : ${esc(last.hash || '—')} · ${last.recorded_at ? new Date(last.recorded_at).toLocaleString('fr-CA') : '—'}</div>
+      </div>`;
+    }
+
+    // Most recent telemetry event, if any.
+    html += `<div class="nxu-subhead">Dernier événement de télémétrie</div>`;
+    if(byKey.telemetry_events.length === 0){
+      html += `<div class="nxu-empty"><b>AUCUN ÉVÉNEMENT</b></div>`;
+    } else {
+      const last = byKey.telemetry_events[0];
+      html += `<div class="nxu-stat-box">
+        <div style="font-size:11px;"><span class="nxu-status ${statusClass(last.event_type)}">${esc(last.event_type || '—')}</span> &nbsp; ${esc(last.source || '—')}</div>
+        <div style="font-size:11px; color:var(--text-dim); margin-top:5px;">${esc(last.payload || '—')}</div>
+        <div style="font-size:9.5px; color:var(--text-dim); margin-top:6px;">${last.recorded_at ? new Date(last.recorded_at).toLocaleString('fr-CA') : '—'}</div>
+      </div>`;
+    }
+
+    html += `<div class="nxu-footer-note" style="margin-top:14px;">Portail NXU$ : ${portalLinks.length} lien(s) ajouté(s) manuellement, en plus des 3 déploiements vérifiés. Ce tableau se recalcule à chaque visite — aucune valeur n'est mise en cache entre les onglets.</div>`;
+
+    body.innerHTML = html;
+  }
+
   renderTabs();
-  renderPanel();
+  renderOverviewPanel();
 })();
 </script>
